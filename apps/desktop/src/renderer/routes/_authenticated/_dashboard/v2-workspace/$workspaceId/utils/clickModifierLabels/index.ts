@@ -1,5 +1,5 @@
 export {
+	ALT_CLICK_LABEL,
 	CLICK_HINT_TOOLTIP,
-	MOD_CLICK_LABEL,
-	SHIFT_CLICK_LABEL,
+	CTRL_CLICK_LABEL,
 } from "./clickModifierLabels";

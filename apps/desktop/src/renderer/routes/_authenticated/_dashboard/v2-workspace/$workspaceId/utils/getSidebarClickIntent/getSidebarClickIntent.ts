@@ -6,16 +6,19 @@ export type OpenTargetClickIntent =
 	| "openInCurrentTab";
 
 export interface ModifierClickEvent {
-	metaKey: boolean;
+	altKey: boolean;
 	ctrlKey: boolean;
+	metaKey: boolean;
 	shiftKey: boolean;
 }
 
+// Cmd/Meta and Shift are claimed by Pierre's tree (toggle-select / range-select),
+// so we use Alt and Ctrl as the sidebar-wide click contract.
 export function getOpenTargetClickIntent(
 	e: ModifierClickEvent,
 ): OpenTargetClickIntent {
-	if (e.metaKey || e.ctrlKey) return "openExternally";
-	if (e.shiftKey) return "openInNewTab";
+	if (e.ctrlKey) return "openExternally";
+	if (e.altKey) return "openInNewTab";
 	return "openInCurrentTab";
 }
 

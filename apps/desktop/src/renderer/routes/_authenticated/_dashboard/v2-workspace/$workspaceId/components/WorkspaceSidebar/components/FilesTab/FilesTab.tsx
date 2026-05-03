@@ -23,10 +23,11 @@ import {
 	Loader2,
 	RefreshCw,
 } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FileStatus } from "renderer/hooks/host-service/useGitStatusMap";
 import { useGitStatusMap } from "renderer/hooks/host-service/useGitStatusMap";
 import { useOpenInExternalEditor } from "renderer/routes/_authenticated/_dashboard/v2-workspace/$workspaceId/hooks/useOpenInExternalEditor";
+import { CLICK_HINT_TOOLTIP } from "renderer/routes/_authenticated/_dashboard/v2-workspace/$workspaceId/utils/clickModifierLabels";
 import {
 	OVERSCAN_COUNT,
 	ROW_HEIGHT,
@@ -467,33 +468,89 @@ export function FilesTab({
 	);
 
 	// Capture-phase click intercept for our sidebar modifier intents:
-	// Shift-click → open in new tab, Cmd/Ctrl-click → open in external editor.
-	// Pierre would otherwise consume Shift/Meta for selection range/toggle.
+	// Alt-click → open in new tab, Ctrl-click → open in external editor.
+	// We avoid Cmd/Meta and Shift because Pierre's selection model claims
+	// them (toggle / range select).
+	//
+	// Pierre's rows live inside the shadow DOM, so `event.target` retargets
+	// to the host element from outside. `composedPath()` walks across the
+	// shadow boundary so we can find the original row by its `data-item-path`
+	// (set by render/rowAttributes.ts in @pierre/trees — pin coverage with
+	// the version in package.json).
+	// Walk the event's composed path so we can find Pierre's row across the
+	// shadow boundary by its `data-item-path` (set by render/rowAttributes.ts
+	// in @pierre/trees — pin coverage with the version in package.json).
+	const findRow = useCallback((e: React.MouseEvent): HTMLElement | null => {
+		const path = e.nativeEvent.composedPath();
+		for (const node of path) {
+			if (!(node instanceof HTMLElement)) continue;
+			if (node.getAttribute?.("data-item-path")) return node;
+		}
+		return null;
+	}, []);
+
 	const handleClickCapture = useCallback(
 		(e: React.MouseEvent<HTMLDivElement>) => {
 			if (!rootPath) return;
-			if (!(e.shiftKey || e.metaKey || e.ctrlKey)) return;
-			const target = e.target as HTMLElement | null;
-			// Pierre stamps the canonical tree path on each row as
-			// `data-item-path` (see render/rowAttributes.ts in @pierre/trees).
-			// If a future Pierre version renames this, our modifier-click
-			// intents (Shift = new tab, Cmd/Ctrl = external editor) silently
-			// stop working — pin coverage with the version pinned in
-			// package.json and update both together.
-			const row = target?.closest<HTMLElement>("[data-item-path]");
-			const treePath = row?.getAttribute("data-item-path");
+			if (!(e.altKey || e.ctrlKey)) return;
+			const treePath = findRow(e)?.getAttribute("data-item-path");
 			if (!treePath || treePath.endsWith("/")) return;
 			e.preventDefault();
 			e.stopPropagation();
 			const abs = toAbs(rootPath, treePath);
-			if (e.metaKey || e.ctrlKey) {
+			if (e.ctrlKey) {
 				openInExternalEditor(abs);
 			} else {
 				onSelectFile(abs, true);
 			}
 		},
-		[rootPath, openInExternalEditor, onSelectFile],
+		[rootPath, openInExternalEditor, onSelectFile, findRow],
 	);
+
+	// Mac fires `contextmenu` on Ctrl-click as well as `click`. Without this
+	// handler the user gets BOTH our "open in editor" intent AND Pierre's
+	// context menu. Suppress the contextmenu when Ctrl is held over a row.
+	const handleContextMenuCapture = useCallback(
+		(e: React.MouseEvent<HTMLDivElement>) => {
+			if (!e.ctrlKey) return;
+			if (!findRow(e)) return;
+			e.preventDefault();
+			e.stopPropagation();
+		},
+		[findRow],
+	);
+
+	// Click-hint tooltip: v1 wrapped each row in a shadcn Tooltip, but Pierre
+	// owns the row DOM in shadow root so we can't do that. Track the hovered
+	// file row's bounding rect and render a single controlled Tooltip anchored
+	// to a fixed-position invisible trigger over the row.
+	const [hoverRect, setHoverRect] = useState<DOMRect | null>(null);
+	const hoverRowRef = useRef<HTMLElement | null>(null);
+
+	const handleMouseOver = useCallback(
+		(e: React.MouseEvent<HTMLDivElement>) => {
+			const row = findRow(e);
+			const itemPath = row?.getAttribute("data-item-path");
+			// Only show on file rows — folders toggle on click, the hint covers
+			// modifier-click intents which only apply to files.
+			if (!row || !itemPath || itemPath.endsWith("/")) {
+				if (hoverRowRef.current) {
+					hoverRowRef.current = null;
+					setHoverRect(null);
+				}
+				return;
+			}
+			if (hoverRowRef.current === row) return;
+			hoverRowRef.current = row;
+			setHoverRect(row.getBoundingClientRect());
+		},
+		[findRow],
+	);
+
+	const handleMouseLeave = useCallback(() => {
+		hoverRowRef.current = null;
+		setHoverRect(null);
+	}, []);
 
 	const renderContextMenu = useCallback(
 		(item: PierreContextMenuItem, ctx: PierreContextMenuOpenContext) => {
@@ -568,10 +625,33 @@ export function FilesTab({
 	}
 
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: handlers wrap Pierre's tree which manages its own keyboard nav
+		// biome-ignore lint/a11y/useKeyWithMouseEvents: hover-tooltip + click-intent capture are mouse-only by nature
 		<div
 			className="flex h-full min-h-0 flex-col overflow-hidden"
 			onClickCapture={handleClickCapture}
+			onContextMenuCapture={handleContextMenuCapture}
+			onMouseOver={handleMouseOver}
+			onMouseLeave={handleMouseLeave}
 		>
+			{hoverRect && (
+				<Tooltip open>
+					<TooltipTrigger asChild>
+						<span
+							aria-hidden
+							style={{
+								position: "fixed",
+								left: hoverRect.left,
+								top: hoverRect.top,
+								width: hoverRect.width,
+								height: hoverRect.height,
+								pointerEvents: "none",
+							}}
+						/>
+					</TooltipTrigger>
+					<TooltipContent side="right">{CLICK_HINT_TOOLTIP}</TooltipContent>
+				</Tooltip>
+			)}
 			<PierreFileTree
 				model={model}
 				className="flex-1 min-h-0"

@@ -20,9 +20,9 @@ import { StatusIndicator } from "renderer/routes/_authenticated/_dashboard/v2-wo
 import { PathActionsMenuItems } from "renderer/routes/_authenticated/_dashboard/v2-workspace/$workspaceId/components/WorkspaceSidebar/components/PathActionsMenuItems";
 import type { ChangesetFile } from "renderer/routes/_authenticated/_dashboard/v2-workspace/$workspaceId/hooks/useChangeset";
 import {
+	ALT_CLICK_LABEL,
 	CLICK_HINT_TOOLTIP,
-	MOD_CLICK_LABEL,
-	SHIFT_CLICK_LABEL,
+	CTRL_CLICK_LABEL,
 } from "renderer/routes/_authenticated/_dashboard/v2-workspace/$workspaceId/utils/clickModifierLabels";
 import { getSidebarClickIntent } from "renderer/routes/_authenticated/_dashboard/v2-workspace/$workspaceId/utils/getSidebarClickIntent";
 import { FileIcon } from "renderer/screens/main/components/WorkspaceView/RightSidebar/FilesView/utils";
@@ -121,7 +121,7 @@ export const FileRow = memo(function FileRow({
 						</DropdownMenuItem>
 						<DropdownMenuItem onSelect={() => onSelect?.(file.path, true)}>
 							Open Diff in New Tab
-							<DropdownMenuShortcut>{SHIFT_CLICK_LABEL}</DropdownMenuShortcut>
+							<DropdownMenuShortcut>{ALT_CLICK_LABEL}</DropdownMenuShortcut>
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							onSelect={() => absolutePath && onOpenFile?.(absolutePath)}
@@ -140,7 +140,7 @@ export const FileRow = memo(function FileRow({
 							disabled={!onOpenInEditor}
 						>
 							Open in Editor
-							<DropdownMenuShortcut>{MOD_CLICK_LABEL}</DropdownMenuShortcut>
+							<DropdownMenuShortcut>{CTRL_CLICK_LABEL}</DropdownMenuShortcut>
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
@@ -162,7 +162,7 @@ export const FileRow = memo(function FileRow({
 				</ContextMenuItem>
 				<ContextMenuItem onSelect={() => onSelect?.(file.path, true)}>
 					Open Diff in New Tab
-					<ContextMenuShortcut>{SHIFT_CLICK_LABEL}</ContextMenuShortcut>
+					<ContextMenuShortcut>{ALT_CLICK_LABEL}</ContextMenuShortcut>
 				</ContextMenuItem>
 				<ContextMenuItem
 					onSelect={() => absolutePath && onOpenFile?.(absolutePath)}
@@ -181,7 +181,7 @@ export const FileRow = memo(function FileRow({
 					disabled={!onOpenInEditor}
 				>
 					Open in Editor
-					<ContextMenuShortcut>{MOD_CLICK_LABEL}</ContextMenuShortcut>
+					<ContextMenuShortcut>{CTRL_CLICK_LABEL}</ContextMenuShortcut>
 				</ContextMenuItem>
 				{absolutePath && (
 					<>

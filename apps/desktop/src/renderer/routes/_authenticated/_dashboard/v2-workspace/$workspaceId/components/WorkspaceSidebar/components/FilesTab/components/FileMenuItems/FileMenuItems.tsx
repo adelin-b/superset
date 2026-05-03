@@ -4,8 +4,8 @@ import {
 	DropdownMenuShortcut,
 } from "@superset/ui/dropdown-menu";
 import {
-	MOD_CLICK_LABEL,
-	SHIFT_CLICK_LABEL,
+	ALT_CLICK_LABEL,
+	CTRL_CLICK_LABEL,
 } from "renderer/routes/_authenticated/_dashboard/v2-workspace/$workspaceId/utils/clickModifierLabels";
 import { PathActions } from "../PathActions";
 
@@ -33,11 +33,11 @@ export function FileMenuItems({
 			<DropdownMenuItem onSelect={onOpen}>Open</DropdownMenuItem>
 			<DropdownMenuItem onSelect={onOpenInNewTab}>
 				Open in New Tab
-				<DropdownMenuShortcut>{SHIFT_CLICK_LABEL}</DropdownMenuShortcut>
+				<DropdownMenuShortcut>{ALT_CLICK_LABEL}</DropdownMenuShortcut>
 			</DropdownMenuItem>
 			<DropdownMenuItem onSelect={onOpenInEditor}>
 				Open in Editor
-				<DropdownMenuShortcut>{MOD_CLICK_LABEL}</DropdownMenuShortcut>
+				<DropdownMenuShortcut>{CTRL_CLICK_LABEL}</DropdownMenuShortcut>
 			</DropdownMenuItem>
 			<DropdownMenuSeparator />
 			<PathActions absolutePath={absolutePath} relativePath={relativePath} />
